@@ -1,6 +1,6 @@
 {
   "name": "devops-pipeline",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Renders the course Markdown sources into HTML pages.",
   "main": "tools/build.js",
   "bin": {
@@ -11,6 +11,7 @@
     "README.md"
   ],
   "scripts": {
+    "start": "node tools/server.js",
     "build": "node tools/build.js",
     "test": "node --test",
     "lint": "eslint ."
