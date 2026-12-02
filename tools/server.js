@@ -12,6 +12,11 @@ function log(fields) {
   }));
 }
 
+function escapeHtml(s) {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
 function createServer(config) {
   return http.createServer((req, res) => {
     const started = Date.now();
@@ -38,7 +43,7 @@ function createServer(config) {
     if (pathname === '/') {
       fs.readdir(config.siteDir, (err, names) => {
         const pages = (names || []).filter(n => n.endsWith('.html'));
-        const links = pages.map(p => `<p><a href="/${p}">${p}</a></p>`);
+        const links = pages.map(p => `<p><a href="/${escapeHtml(p)}">${escapeHtml(p)}</a></p>`);
         sendHtml(res, links.join('\n'));
       });
       return;
@@ -46,14 +51,19 @@ function createServer(config) {
 
     const name = path.basename(pathname);
 
-    fs.readFile(path.join(config.siteDir, name), (err, body) => {
-      if (err || !name.endsWith('.html')) {
-        res.writeHead(404, { 'content-type': 'text/plain' });
-        res.end('not found\n');
-        return;
-      }
+    const notFound = () => {
+      if (res.headersSent) { res.destroy(); return; }
+      res.writeHead(404, { 'content-type': 'text/plain' });
+      res.end('not found\n');
+    };
 
-      sendHtml(res, body);
+    if (!name.endsWith('.html')) { notFound(); return; }
+
+    const file = fs.createReadStream(path.join(config.siteDir, name));
+    file.on('error', notFound);
+    file.on('open', () => {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      file.pipe(res);
     });
   });
 }
