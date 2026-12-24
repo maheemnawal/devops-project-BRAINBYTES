@@ -144,7 +144,12 @@ if (require.main === module) {
   }
 
   const { Pool } = require('pg');
-  boot(config, (url) => new Pool({ connectionString: url })).then(({ server, counter }) => {
+  boot(config, (url) => {
+    const pool = new Pool({ connectionString: url });
+    // Losing an idle connection must not crash the app; the pool reconnects on the next query.
+    pool.on('error', (err) => log({ msg: 'database connection lost', error: err.message }));
+    return pool;
+  }).then(({ server, counter }) => {
     process.on('SIGTERM', () => shutdown(server, 'SIGTERM', counter));
     process.on('SIGINT', () => shutdown(server, 'SIGINT', counter));
   }, (err) => {
