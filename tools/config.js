@@ -11,6 +11,7 @@ function loadConfig(env = process.env) {
   return {
     port,
     siteDir: env.SITE_DIR || 'out',
+    banner: env.BANNER || '',
     appEnv: env.APP_ENV || 'development',
     dbUrl: env.DB_URL || null,
   };
