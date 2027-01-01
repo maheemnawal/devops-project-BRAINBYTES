@@ -15,6 +15,7 @@ function loadConfig(env = process.env) {
     appEnv: env.APP_ENV || 'development',
     banner: env.BANNER || '',
     dbUrl: env.DB_URL || null,
+    banner: env.BANNER || '',
   };
 }
 

@@ -1,5 +1,4 @@
 
-
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -37,7 +36,10 @@ function createServer(config, counter) {
     const { pathname } = new URL(req.url, 'http://localhost');
 
     if (pathname === '/health') {
-      res.writeHead(200, { 'content-type': 'application/json' });
+      res.writeHead(200, {
+        'content-type': 'application/json'
+      });
+
       res.end(JSON.stringify({
         status: 'ok',
         version,
@@ -59,7 +61,11 @@ function createServer(config, counter) {
           served_by: os.hostname()
         }),
         (err) => {
-          log({ msg: 'database error', error: err.message });
+          log({
+            msg: 'database error',
+            error: err.message
+          });
+
           sendJson(res, 500, {
             error: 'database unavailable'
           });
@@ -70,7 +76,9 @@ function createServer(config, counter) {
 
     if (pathname === '/') {
       fs.readdir(config.siteDir, (err, names) => {
-        const pages = (names || []).filter(n => n.endsWith('.html'));
+        const pages = (names || []).filter(
+          n => n.endsWith('.html')
+        );
 
         const links = pages.map(p =>
           `<p><a href="/${escapeHtml(p)}">${escapeHtml(p)}</a></p>`
@@ -93,7 +101,10 @@ function createServer(config, counter) {
         return;
       }
 
-      res.writeHead(404, { 'content-type': 'text/plain' });
+      res.writeHead(404, {
+        'content-type': 'text/plain'
+      });
+
       res.end('not found\n');
     };
 
@@ -102,7 +113,9 @@ function createServer(config, counter) {
       return;
     }
 
-    const file = fs.createReadStream(path.join(config.siteDir, name));
+    const file = fs.createReadStream(
+      path.join(config.siteDir, name)
+    );
 
     file.on('error', notFound);
 
@@ -110,6 +123,7 @@ function createServer(config, counter) {
       res.writeHead(200, {
         'content-type': 'text/html; charset=utf-8'
       });
+
       file.pipe(res);
     });
   });
@@ -119,6 +133,7 @@ function sendHtml(res, body) {
   res.writeHead(200, {
     'content-type': 'text/html; charset=utf-8'
   });
+
   res.end(body);
 }
 
@@ -126,6 +141,7 @@ function sendJson(res, status, body) {
   res.writeHead(status, {
     'content-type': 'application/json'
   });
+
   res.end(JSON.stringify(body));
 }
 
@@ -143,11 +159,17 @@ function start(config, counter) {
 }
 
 function shutdown(server, signal, counter) {
-  log({ msg: 'shutting down', signal });
+  log({
+    msg: 'shutting down',
+    signal
+  });
 
   server.close(() => {
     log({ msg: 'stopped' });
-    if (counter) counter.end();
+
+    if (counter) {
+      counter.end();
+    }
   });
 }
 
@@ -159,12 +181,15 @@ async function boot(config, makePool) {
     await counter.init();
   }
 
-  return { server: start(config, counter), counter };
+  return {
+    server: start(config, counter),
+    counter
+  };
 }
 
 function dbErrorText(err) {
   return err.errors
-    ? err.errors.map((e) => e.message).join(', ')
+    ? err.errors.map(e => e.message).join(', ')
     : err.message;
 }
 
@@ -189,14 +214,14 @@ if (require.main === module) {
   const { Pool } = require('pg');
 
   boot(config, (url) => {
-    const pool = new Pool({ connectionString: url });
+    const pool = new Pool({
+      connectionString: url
+    });
 
-    pool.on('error', (err) =>
-      log({
-        msg: 'database connection lost',
-        error: err.message
-      })
-    );
+    pool.on('error', (err) => log({
+      msg: 'database connection lost',
+      error: err.message
+    }));
 
     return pool;
   }).then(({ server, counter }) => {
@@ -208,7 +233,10 @@ if (require.main === module) {
       shutdown(server, 'SIGINT', counter)
     );
   }, (err) => {
-    console.error(`cannot reach the database: ${dbErrorText(err)}`);
+    console.error(
+      `cannot reach the database: ${dbErrorText(err)}`
+    );
+
     process.exit(1);
   });
 }
