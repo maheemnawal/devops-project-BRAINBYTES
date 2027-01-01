@@ -40,7 +40,7 @@ kind: Service
 metadata:
   name: site # the DNS name inside the cluster
 spec:
-  selector: { app: site }
+  selector: { app: website }
   ports:
     - port: 80 # what clients use
       targetPort: 3000 # what the container listens on

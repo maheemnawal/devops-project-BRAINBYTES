@@ -1,4 +1,5 @@
 
+
 function loadConfig(env = process.env) {
   const port = Number(env.PORT ?? 3000);
 
@@ -12,6 +13,7 @@ function loadConfig(env = process.env) {
     port,
     siteDir: env.SITE_DIR || 'out',
     appEnv: env.APP_ENV || 'development',
+    banner: env.BANNER || '',
     dbUrl: env.DB_URL || null,
   };
 }

@@ -1,3 +1,4 @@
+
 // test/server.test.js — starts the real server and talks HTTP to it.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert');
@@ -12,7 +13,8 @@ let server, base;
 before(async () => {
   const siteDir = fs.mkdtempSync(path.join(os.tmpdir(), 'site-'));
   fs.writeFileSync(path.join(siteDir, 'hello.html'), '<h1>Hello</h1>');
-  // port 0: the operating system picks any free port
+
+  // Port 0: operating system selects a free port.
   server = start({ port: 0, siteDir, appEnv: 'test' });
   await once(server, 'listening');
   base = `http://localhost:${server.address().port}`;
@@ -26,6 +28,7 @@ after(async () => {
 test('/health reports ok and the environment', async () => {
   const res = await fetch(`${base}/health`);
   assert.strictEqual(res.status, 200);
+
   const body = await res.json();
   assert.strictEqual(body.status, 'ok');
   assert.strictEqual(body.env, 'test');
@@ -60,22 +63,66 @@ test('/visits without a database is a 503', async () => {
 
 test('/visits returns the count from the counter', async () => {
   const counter = { hit: async () => 5 };
-  const s = start({ port: 0, siteDir: os.tmpdir(), appEnv: 'test' }, counter);
+
+  const s = start({
+    port: 0,
+    siteDir: os.tmpdir(),
+    appEnv: 'test'
+  }, counter);
+
   await once(s, 'listening');
+
   const res = await fetch(`http://localhost:${s.address().port}/visits`);
   const body = await res.json();
+
   assert.strictEqual(body.visits, 5);
   assert.strictEqual(body.served_by, os.hostname());
+
   shutdown(s, 'test');
   await once(s, 'close');
 });
 
 test('a database error is a 500, not a crash', async () => {
-  const counter = { hit: async () => { throw new Error('gone'); } };
-  const s = start({ port: 0, siteDir: os.tmpdir(), appEnv: 'test' }, counter);
+  const counter = {
+    hit: async () => {
+      throw new Error('gone');
+    }
+  };
+
+  const s = start({
+    port: 0,
+    siteDir: os.tmpdir(),
+    appEnv: 'test'
+  }, counter);
+
   await once(s, 'listening');
+
   const res = await fetch(`http://localhost:${s.address().port}/visits`);
+
   assert.strictEqual(res.status, 500);
+
+  shutdown(s, 'test');
+  await once(s, 'close');
+});
+
+test('the banner is shown on the home page, as text', async () => {
+  const s = start({
+    port: 0,
+    siteDir: os.tmpdir(),
+    appEnv: 'test',
+    banner: 'Tests & <b>trials</b>'
+  });
+
+  await once(s, 'listening');
+
+  const res = await fetch(`http://localhost:${s.address().port}/`);
+  const body = await res.text();
+
+  assert.match(
+    body,
+    /Tests &amp; &lt;b&gt;trials&lt;\/b&gt;/
+  );
+
   shutdown(s, 'test');
   await once(s, 'close');
 });
